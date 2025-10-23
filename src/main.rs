@@ -1,157 +1,104 @@
 use std::io;
 
 fn main() {
+    print!("\x1B[2J\x1B[1;1H");
     println!("Welcome to the TIC-TAC-TOE! ");
-    let mut game_arr = [['a'; 3]; 3];
+    let mut game_arr = [[' '; 3]; 3];
     let mut player1count = 0;
     let mut player2count: i32 = 0;
-    'outer: loop {
-        'player_1: loop {
-            println!("Player 1 Please Input your box no from(1..9): .");
-            let mut input = String::new();
-            io::stdin()
-                .read_line(&mut input)
-                .expect("Failed to read line");
-
-            match input.trim().parse::<u8>() {
-                Ok(num) => {
-                    if num <= 0 || num > 9 {
-                        println!("Please enter a valid number from(1..9)!");
-                        continue;
-                    }
-                    let row: u8 = (num - 1) / 3;
-                    let col: u8 = (num - 1) % 3;
-                    if game_arr[row as usize][col as usize] != 'a' {
-                        println!(
-                            "This place is already allocated please enter another from(1..9)!"
-                        );
-                        continue;
-                    }
-                    game_arr[row as usize][col as usize] = 'X';
-                    player1count += 1;
-                    if player1count >= 3 {
-                        let sucess = check_sucess(&game_arr, row, col, 'X');
-                        if sucess {
-                            println!("player one is ther Winner");
-                            break 'outer;
-                        }
-                    }
-                    break 'player_1;
-                }
-                Err(_) => {
+    let mut player_1_turn = true;
+    loop {
+        let player = if player_1_turn {
+            "Player one"
+        } else {
+            "Player two"
+        };
+        println!("{} Please Input your box no from(1..9): ", player);
+        let mut input = String::new();
+        io::stdin()
+            .read_line(&mut input)
+            .expect("Failed to read line");
+        match input.trim().parse::<u8>() {
+            Ok(num) => {
+                if num <= 0 || num > 9 {
                     println!("Please enter a valid number from(1..9)!");
                     continue;
+                }
+                let row: u8 = (num - 1) / 3;
+                let col: u8 = (num - 1) % 3;
+                if game_arr[row as usize][col as usize] != ' ' {
+                    println!("This place is already allocated please enter another from(1..9)!");
+                    continue;
+                }
+                let symbol = if player_1_turn { 'X' } else { 'O' };
+                let count = if player_1_turn {
+                    &mut player1count
+                } else {
+                    &mut player2count
+                };
+                game_arr[row as usize][col as usize] = symbol;
+                *count += 1;
+                let success = *count >= 3 && check_success(&game_arr, row, col, symbol);
+                if success {
+                    print!("\x1B[2J\x1B[1;1H");
+                    print_arr(&game_arr);
+                    println!("{} is ther Winner", player);
+                    break;
                 }
             }
+            Err(_) => {
+                println!("Please enter a valid number from(1..9)!");
+                continue;
+            }
         }
+        player_1_turn = !player_1_turn;
+        print!("\x1B[2J\x1B[1;1H");
         print_arr(&game_arr);
-        if player1count == 5 {
-            println!("It seems a Draw!!");
-            break 'outer;
+        if player1count + player2count == 9 {
+            println!("It’s a Draw!");
+            break;
         }
-        'player_2: loop {
-            println!("Player 2 Please Input your box no from(1..9): .");
-            let mut input = String::new();
-            io::stdin()
-                .read_line(&mut input)
-                .expect("Failed to read line");
-
-            match input.trim().parse::<u8>() {
-                Ok(num) => {
-                    if num <= 0 || num > 9 {
-                        println!("Please enter a valid number from(1..9)!");
-                        continue;
-                    }
-                    let row: u8 = (num - 1) / 3;
-                    let col: u8 = (num - 1) % 3;
-                    if game_arr[row as usize][col as usize] != 'a' {
-                        println!(
-                            "This place is already allocated please enter another from(1..9)!"
-                        );
-                        continue;
-                    }
-                    game_arr[row as usize][col as usize] = 'O';
-                    player2count += 1;
-                    if player2count >= 3 {
-                        let sucess = check_sucess(&game_arr, row, col, 'X');
-                        if sucess {
-                            println!("player two is ther Winner");
-                            break 'outer;
-                        }
-                    }
-                    break 'player_2;
-                }
-                Err(_) => {
-                    println!("Please enter a valid number from(1..9)!");
-                    continue;
-                }
-            };
-        }
-        print_arr(&game_arr);
     }
 }
 
-fn check_sucess(arr: &[[char; 3]; 3], row: u8, col: u8, ch: char) -> bool {
-    println!("Checking Sucess:  {:?} {} {} {}", arr, row, col, ch);
-    let mut success = false;
-    //check row
-    for i in 0..3 {
-        if arr[row as usize][i] != ch {
-            break;
-        }
-        if i == 2 {
-            success = true;
-            println!("Sucess at row {}, for char {}", row, ch);
-            break;
-        }
+fn check_success(arr: &[[char; 3]; 3], row: u8, col: u8, ch: char) -> bool {
+    let r = row as usize;
+    let c = col as usize;
+
+    if arr[r].iter().all(|&cell| cell == ch) {
+        return true;
     }
-    //check col
-    for i in 0..3 {
-        if arr[i][col as usize] != ch {
-            break;
-        }
-        if i == 2 {
-            success = true;
-            println!("Sucess at col {}, for char {}", col, ch);
-            break;
-        }
+
+    if (0..3).all(|i| arr[i][c] == ch) {
+        return true;
     }
-    println!("{}", success);
-    //check diagonal
-    if row == col {
-        for i in 0..3 {
-            if arr[i][i] != ch {
-                break;
-            }
-            if i == 2 {
-                success = true;
-                println!("Sucess at diagonal for char {}", ch);
-                break;
-            }
-        }
+
+    if r == c && (0..3).all(|i| arr[i][i] == ch) {
+        return true;
     }
-    if row == 2 && col == 0 || row == 0 && col == 2 || row == 1 && col == 1 {
-        for i in 0..3 {
-            if arr[i][2-i] != ch {
-                break;
-            }
-            if i == 2 {
-                success = true;
-                println!("Sucess at diagonal for char {}", ch);
-                break;
-            }
-        }
+
+    if r + c == 2 && (0..3).all(|i| arr[i][2 - i] == ch) {
+        return true;
     }
-    success
+    false
 }
 
 fn print_arr(arr: &[[char; 3]; 3]) {
-    println!();
+    println!("\nCurrent Board:");
     for i in 0..3 {
         for j in 0..3 {
-            print!(" {} ", arr[i][j]);
+            let symbol = if arr[i][j] == 'a' { ' ' } else { arr[i][j] };
+            print!(" {} ", symbol);
+
+            if j < 2 {
+                print!("|");
+            }
         }
         println!();
+
+        if i < 2 {
+            println!("-----------");
+        }
     }
     println!();
 }
