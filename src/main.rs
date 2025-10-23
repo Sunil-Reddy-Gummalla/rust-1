@@ -1,9 +1,10 @@
 use std::io;
 
+type Board = [[char; 3]; 3];
 fn main() {
     print!("\x1B[2J\x1B[1;1H");
     println!("Welcome to the TIC-TAC-TOE! ");
-    let mut game_arr = [[' '; 3]; 3];
+    let mut game_arr: Board = [[' '; 3]; 3];
     let mut player1count = 0;
     let mut player2count: i32 = 0;
     let mut player_1_turn = true;
@@ -61,7 +62,7 @@ fn main() {
     }
 }
 
-fn check_success(arr: &[[char; 3]; 3], row: u8, col: u8, ch: char) -> bool {
+fn check_success(arr: &Board, row: u8, col: u8, ch: char) -> bool {
     let r = row as usize;
     let c = col as usize;
 
@@ -83,7 +84,7 @@ fn check_success(arr: &[[char; 3]; 3], row: u8, col: u8, ch: char) -> bool {
     false
 }
 
-fn print_arr(arr: &[[char; 3]; 3]) {
+fn print_arr(arr: &Board) {
     println!("\nCurrent Board:");
     for i in 0..3 {
         for j in 0..3 {
